@@ -1,8 +1,8 @@
 cask "mpv-app" do
   local_macos_major = 27
 
-  version "0.41.0,26"
-  sha256 "09820c0d84f6687446b84eb9df81fcf6a26ebe869cee58ea1857d7948cfb7c71"
+  version "0.42.0,27"
+  sha256 "87c7af5d908eb85217899b57d9a24cc9f5316daa93bb6b4a494a34cea25330b7"
 
   url "https://github.com/mpv-player/mpv/releases/download/v#{version.csv.first}/mpv-v#{version.csv.first}-macos-#{version.csv.second}-arm.zip"
   name "mpv"
