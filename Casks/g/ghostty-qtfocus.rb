@@ -1,6 +1,6 @@
 cask "ghostty-qtfocus" do
-  version "1.4.0-qtfocus.1"
-  sha256 "61272fd2486c71052c7d1dadffeb951674babe5e370fcb82ecb57d801bbab32a"
+  version "1.4.0-qtfocus.2"
+  sha256 "63bd3197c999a3624245df1fbc2e11c8f05e080313efa8027337ec820586144f"
 
   url "https://github.com/vcekron/ghostty/releases/download/v#{version}/Ghostty.zip"
   name "Ghostty (quick terminal focus fix)"
