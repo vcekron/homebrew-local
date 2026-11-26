@@ -111,18 +111,25 @@ brew install --cask homebrew/cask/transmission
 
 ## Patched casks
 
-**`ghostty-qtfocus`** installs a build of the `qtfocus` branch of [vcekron/ghostty](https://github.com/vcekron/ghostty): one commit on top of the latest upstream release tag, holding the patch and `.github/workflows/qtfocus-release.yml`. All upstream workflows are disabled on the fork, and `qtfocus` is its default branch. GitHub's "N commits behind main" banner is expected; do not sync the fork.
+**`ghostty-qtfocus`** installs a build of the `qtfocus` branch of [vcekron/ghostty](https://github.com/vcekron/ghostty): one commit on top of the latest upstream release tag, holding the patch and the `qtfocus-release.yml` and `qtfocus-sync.yml` workflows. All upstream workflows are disabled on the fork, and `qtfocus` is its default branch. GitHub's "N commits behind main" banner is expected; do not sync the fork.
 
 - Pushing a `v<upstream>-qtfocus.<n>` tag builds a universal app on the `xcode-27` runner (~17 min cold), signs it with the self-signed `vcekron Code Signing` certificate (secrets `MACOS_CERTIFICATE` and `MACOS_CERTIFICATE_PWD`), and publishes `Ghostty.zip` as a release. The autobump workflow then picks it up like a tracked cask.
 - Running the workflow by hand (Actions → qtfocus-release → Run workflow) builds without releasing; the zip is a run artifact.
+- The app is signed with hardened runtime plus `com.apple.security.cs.disable-library-validation`; without it, dyld refuses to load the embedded Sparkle.framework because a self-signed certificate has no Team ID. GitHub's runners do not enforce this, so the verify step only checks the entitlement is present.
 - Sparkle stays off: the build keeps `SUEnableAutomaticChecks = false` from the source `Info.plist`.
 - macOS ties the Accessibility grant (needed for the `global:` quick terminal keybind) to the signing certificate, so it survives updates. If the certificate is ever replaced, update the secrets and re-grant Accessibility once. The certificate and its `.p12` are in the password manager.
 - Conflicts with `ghostty`; switching between the two requires re-granting Accessibility.
 
-**New upstream release:**
+**New upstream release** is handled by `qtfocus-sync.yml`, daily at 04:41 UTC and on demand. It finds the newest upstream `vX.Y.Z` tag; if `qtfocus` is based on an older one, it rebases, force-pushes `qtfocus`, and pushes `vX.Y.Z-qtfocus.1`, which starts the release build. It pushes with the `SYNC_TOKEN` secret, a fine-grained PAT for `vcekron/ghostty` with Contents, Workflows and Actions read/write: `GITHUB_TOKEN` can neither push commits that touch workflow files nor trigger the release workflow with its tag. Each run re-enables the workflow so GitHub's 60-day inactivity rule does not switch off the schedule.
+
+- A rebase conflict or a build failure fails the run and GitHub emails me. Then do the release by hand (below).
+- When the PAT expires the sync fails the same way. After renewing it (`gh secret set SYNC_TOKEN -R vcekron/ghostty`), check it with Actions → qtfocus-sync → Run workflow with "rehearse" ticked.
+
+By hand:
 
 ```bash
 cd ~/workspace/ghostty
+git fetch origin && git checkout qtfocus && git reset --hard origin/qtfocus
 git fetch upstream --tags
 git rebase --onto v<new> v<old> qtfocus
 git push --force-with-lease origin qtfocus
