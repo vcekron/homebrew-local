@@ -1,14 +1,16 @@
 # vcekron/local
 
-Personal Homebrew tap for two kinds of casks:
+Personal Homebrew tap for three kinds of casks:
 
 - **Tracked casks** that `homebrew/cask` disabled on 2026-09-01 because the apps are not signed/notarized (`fails_gatekeeper_check`). They are kept current automatically.
 - **Frozen casks** pinned to one version.
+- **Patched casks** built from my own forks.
 
 ## Casks
 
 | Cask | Kind | Notes |
 |------|------|-------|
+| `ghostty-qtfocus` | patched | Ghostty from [vcekron/ghostty](https://github.com/vcekron/ghostty): hiding the quick terminal restores focus to the most recently active app instead of the one active when it was shown. See below. |
 | `aegisub` | tracked | Notarized since 3.5.0 (arm64 build), so no quarantine removal; still disabled in `homebrew/cask`. |
 | `mpv-app` | tracked | Own cask (not a `homebrew/cask` copy): official ad-hoc-signed builds from [mpv-player/mpv releases](https://github.com/mpv-player/mpv/releases), replacing `stolendata-mpv`. Named `mpv-app` because the `mpv` token clashes with the `homebrew/core` formula. See below. |
 | `mumble` | tracked | Unsigned upstream. |
@@ -104,6 +106,33 @@ brew install --cask vcekron/local/<token>
 brew uninstall --cask vcekron-transmission-4-1-3
 brew install --cask homebrew/cask/transmission
 ```
+
+---
+
+## Patched casks
+
+**`ghostty-qtfocus`** installs a build of the `qtfocus` branch of [vcekron/ghostty](https://github.com/vcekron/ghostty): one commit on top of the latest upstream release tag, holding the patch and `.github/workflows/qtfocus-release.yml`. All upstream workflows are disabled on the fork, and `qtfocus` is its default branch. GitHub's "N commits behind main" banner is expected; do not sync the fork.
+
+- Pushing a `v<upstream>-qtfocus.<n>` tag builds a universal app on the `xcode-27` runner (~17 min cold), signs it with the self-signed `vcekron Code Signing` certificate (secrets `MACOS_CERTIFICATE` and `MACOS_CERTIFICATE_PWD`), and publishes `Ghostty.zip` as a release. The autobump workflow then picks it up like a tracked cask.
+- Running the workflow by hand (Actions → qtfocus-release → Run workflow) builds without releasing; the zip is a run artifact.
+- Sparkle stays off: the build keeps `SUEnableAutomaticChecks = false` from the source `Info.plist`.
+- macOS ties the Accessibility grant (needed for the `global:` quick terminal keybind) to the signing certificate, so it survives updates. If the certificate is ever replaced, update the secrets and re-grant Accessibility once. The certificate and its `.p12` are in the password manager.
+- Conflicts with `ghostty`; switching between the two requires re-granting Accessibility.
+
+**New upstream release:**
+
+```bash
+cd ~/workspace/ghostty
+git fetch upstream --tags
+git rebase --onto v<new> v<old> qtfocus
+git push --force-with-lease origin qtfocus
+git tag -a v<new>-qtfocus.1 -m "Ghostty <new> with quick terminal focus fix"
+git push origin v<new>-qtfocus.1
+```
+
+If the release needs a newer Xcode or Zig, update `xcode-select` and `setup-zig` in the workflow to match upstream's `.github/workflows/release-tag.yml`.
+
+**Switching back to upstream:** `brew uninstall --cask ghostty-qtfocus && brew install --cask ghostty`, then re-grant Accessibility.
 
 ---
 
