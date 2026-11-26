@@ -12,12 +12,18 @@ jobs:
   autobump:
     runs-on: macos-latest
     permissions:
+      actions: write
       contents: write
     env:
       TAP: vcekron/local
       HOMEBREW_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       HOMEBREW_NO_INSTALL_FROM_API: 1
     steps:
+      - name: Keep schedule enabled
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow enable autobump.yml -R "$GITHUB_REPOSITORY"
+
       - name: Set up Homebrew
         uses: Homebrew/actions/setup-homebrew@main
         with:
@@ -31,7 +37,16 @@ jobs:
           brew trust "$TAP"
           tap_dir="$(brew --repository "$TAP")"
           livecheck_json="$RUNNER_TEMP/livecheck.json"
-          brew livecheck --tap "$TAP" --cask --newer-only --json > "$livecheck_json"
+          for attempt in 1 2 3; do
+            brew livecheck --tap "$TAP" --cask --newer-only --json > "$livecheck_json"
+            if ! jq -e 'any(.[]; .status == "error")' "$livecheck_json" > /dev/null; then
+              break
+            fi
+            if (( attempt < 3 )); then
+              echo "::warning::livecheck errors on attempt $attempt, retrying in 2 minutes"
+              sleep 120
+            fi
+          done
           failed=()
           while read -r cask message; do
             echo "::error::livecheck failed for $cask: $message"
