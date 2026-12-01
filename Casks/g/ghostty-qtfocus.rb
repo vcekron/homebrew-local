@@ -1,9 +1,9 @@
 cask "ghostty-qtfocus" do
-  version "1.4.0-qtfocus.2"
-  sha256 "63bd3197c999a3624245df1fbc2e11c8f05e080313efa8027337ec820586144f"
+  version "1.4.0-qtfocus.3"
+  sha256 "1058e13f6c91c11a21a8923a4a62487beed8295479f56a36b17d7dd04350abab"
 
   url "https://github.com/vcekron/ghostty/releases/download/v#{version}/Ghostty.zip"
-  name "Ghostty (quick terminal focus fix)"
+  name "Ghostty (quick terminal focus fix, grid splits)"
   desc "Terminal emulator that uses platform-native UI and GPU acceleration"
   homepage "https://github.com/vcekron/ghostty"
 
