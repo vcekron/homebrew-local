@@ -1,6 +1,6 @@
 cask "ghostty-qtfocus" do
-  version "1.4.0-qtfocus.3"
-  sha256 "1058e13f6c91c11a21a8923a4a62487beed8295479f56a36b17d7dd04350abab"
+  version "1.4.0-qtfocus.4"
+  sha256 "1f620bf1e6d5a149782ba7e2100303831fb95ecc8584bfc32e7dbae475ab753f"
 
   url "https://github.com/vcekron/ghostty/releases/download/v#{version}/Ghostty.zip"
   name "Ghostty (quick terminal focus fix, grid splits)"
